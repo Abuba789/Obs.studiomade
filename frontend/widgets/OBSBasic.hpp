@@ -1273,6 +1273,7 @@ private:
 	void LoadSceneListOrder(obs_data_array_t *array);
 	obs_data_array_t *SaveSceneListOrder();
 	void ChangeSceneIndex(bool relative, int idx, int invalidIdx);
+	bool MoveSceneRow(int from, int to);
 
 	void MoveSceneItem(enum obs_order_movement movement, const QString &action_name);
 

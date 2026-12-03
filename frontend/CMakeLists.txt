@@ -62,6 +62,7 @@ include(cmake/ui-wizards.cmake)
 target_sources(
   obs-studio
   PRIVATE
+    video-editor/EditorColors.hpp
     video-editor/EditorPreview.cpp
     video-editor/EditorPreview.hpp
     video-editor/EditorProject.cpp

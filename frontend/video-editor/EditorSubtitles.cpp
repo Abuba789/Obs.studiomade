@@ -1,4 +1,5 @@
 #include "EditorWindow.hpp"
+#include "EditorColors.hpp"
 #include "EditorPreview.hpp"
 
 #include <OBSApp.hpp>
@@ -231,14 +232,14 @@ void EditorWindow::AddSubtitleBlocks(double scale, int gutter)
 			block->setRect(0, 0, std::max(2.0, (end - start) * scale), 32);
 			block->setPos(gutter + (clip.startMs + (start - clip.inMs)) * scale, row);
 			block->setPen(QPen(palette().mid(), 1));
-			block->setBrush(palette().highlight());
+			block->setBrush(VideoEditor::subtitleTrack);
 			block->setData(0, static_cast<int>(i));
 			block->setData(1, static_cast<int>(j));
 			block->setToolTip(u"<qt>"_s + cue.text.toHtmlEscaped() + u"</qt>"_s);
 			block->setSelected(i == selectedClip && j == selectedCue);
 			auto *label = new QGraphicsSimpleTextItem(cue.text, block);
 			label->setPos(5, 6);
-			label->setBrush(palette().highlightedText());
+			label->setBrush(palette().base());
 			label->setAcceptedMouseButtons(Qt::NoButton);
 		}
 	}

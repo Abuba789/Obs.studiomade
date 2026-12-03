@@ -54,6 +54,24 @@ void OBSStudioAPI::obs_frontend_get_scenes(struct obs_frontend_source_list *sour
 	}
 }
 
+bool OBSStudioAPI::obs_frontend_move_scene(obs_source_t *scene, int offset)
+{
+	if (!scene || (offset != -1 && offset != 1))
+		return false;
+
+	bool moved = false;
+	QMetaObject::invokeMethod(main, [&] {
+		for (int row = 0; row < main->ui->scenes->count(); ++row) {
+			const auto item = main->ui->scenes->item(row);
+			if (obs_scene_get_source(GetOBSRef<OBSScene>(item)) == scene) {
+				moved = main->MoveSceneRow(row, row + offset);
+				break;
+			}
+		}
+	}, WaitConnection());
+	return moved;
+}
+
 obs_source_t *OBSStudioAPI::obs_frontend_get_current_scene()
 {
 	if (main->IsPreviewProgramMode()) {

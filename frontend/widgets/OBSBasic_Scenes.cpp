@@ -724,20 +724,25 @@ void OBSBasic::ChangeSceneIndex(bool relative, int offset, int invalidIdx)
 		return;
 	}
 
+	MoveSceneRow(idx, (relative ? idx : 0) + offset);
+}
+
+bool OBSBasic::MoveSceneRow(int from, int to)
+{
+	if (from < 0 || to < 0 || from >= ui->scenes->count() || to >= ui->scenes->count() || from == to)
+		return false;
 	ui->scenes->blockSignals(true);
-	QListWidgetItem *item = ui->scenes->takeItem(idx);
-
-	if (!relative) {
-		idx = 0;
-	}
-
-	ui->scenes->insertItem(idx + offset, item);
-	ui->scenes->setCurrentRow(idx + offset);
-	item->setSelected(true);
-	currentScene = GetOBSRef<OBSScene>(item).Get();
+	auto *selected = ui->scenes->currentItem();
+	auto *item = ui->scenes->takeItem(from);
+	ui->scenes->insertItem(to, item);
+	if (selected)
+		ui->scenes->setCurrentItem(selected);
 	ui->scenes->blockSignals(false);
 
 	OBSProjector::UpdateMultiviewProjectors();
+	SaveProject();
+	OnEvent(OBS_FRONTEND_EVENT_SCENE_LIST_CHANGED);
+	return true;
 }
 
 void OBSBasic::on_actionSceneUp_triggered()

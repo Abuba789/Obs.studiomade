@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OBS Studio Web</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/control.js" defer></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="#dashboard"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><span>OBS<small>STUDIO WEB</small></span></a>
+    <nav aria-label="Navegação principal">
+      <a href="#dashboard" aria-current="location"><span aria-hidden="true">▦</span>Dashboard</a>
+      <a href="#scenes"><span aria-hidden="true">▤</span>Cenas</a>
+      <a href="#sources"><span aria-hidden="true">◇</span>Fontes</a>
+      <a href="#audio"><span aria-hidden="true">▥</span>Mixer de áudio</a>
+      <a href="#recording"><span aria-hidden="true">●</span>Gravação</a>
+      <a href="#broadcast"><span aria-hidden="true">◉</span>Transmissão</a>
+      <a href="#settings"><span aria-hidden="true">⚙</span>Configurações</a>
+    </nav>
+    <div class="native-tools">
+      <p>No OBS nativo</p>
+      <span>Editor de vídeo</span>
+      <span>AI Video Enhancer</span>
+    </div>
+  </aside>
+  <main id="dashboard">
+    <header class="top">
+      <div><h1>Dashboard</h1><p>Controle de produção</p></div>
+      <div class="connection">
+        <div id="status" class="status" role="status">Desconectado</div>
+        <a id="connectionLink" class="button primary" href="#password">Configurar conexão</a>
+      </div>
+    </header>
+    <dl id="stats" class="metrics" aria-label="Desempenho do OBS">
+      <div><dt>Gravação</dt><dd id="recordMetric">—</dd></div>
+      <div><dt>Transmissão</dt><dd id="streamMetric">—</dd></div>
+      <div><dt>FPS</dt><dd id="fpsMetric">—</dd></div>
+      <div><dt>Bitrate</dt><dd id="bitrateMetric">—</dd></div>
+      <div><dt>CPU</dt><dd id="cpuMetric">—</dd></div>
+      <div><dt>Memória</dt><dd id="memoryMetric">—</dd></div>
+      <div><dt>Resolução de saída</dt><dd id="outputMetric">—</dd></div>
+    </dl>
+    <div class="workspace">
+      <section id="program" class="program">
+        <div class="heading"><div><h2>Pré-visualização</h2><p id="activeScene">Aguardando conexão</p></div>
+          <div class="actions"><span id="previewConnection" class="status" data-connected="false">Offline</span><button id="expand" disabled>Tela cheia</button></div>
+        </div>
+        <div id="viewport" class="viewport">
+          <img id="frame" alt="Saída de programa do OBS" hidden>
+          <p id="previewStatus">Conecte-se para visualizar a saída do OBS.</p>
+        </div>
+        <div class="preview-controls">
+          <label>Prévia <select id="quality"><option>480</option><option selected>640</option><option>960</option><option>1280</option></select> px</label>
+          <label>Proporção <select id="aspect"><option value="native">Original</option><option value="wide">16:9</option><option value="square">1:1</option><option value="portrait">9:16</option></select></label>
+          <span id="videoInfo"></span><span id="previewFps"></span>
+        </div>
+      </section>
+      <div id="outputs" class="outputs">
+        <section id="recording">
+          <h2>Gravação</h2><p id="recordInfo">Gravação inativa</p>
+          <div class="actions"><button id="record" class="primary" data-online disabled>Iniciar gravação</button><button id="pause" disabled>Pausar</button></div>
+        </section>
+        <section id="broadcast">
+          <h2>Transmissão</h2><p id="streamInfo">Transmissão inativa</p>
+          <button id="stream" class="primary" data-online disabled>Iniciar transmissão</button>
+        </section>
+      </div>
+      <section id="scenes">
+        <div class="heading"><h2>Cenas</h2><button id="newScene" class="primary" data-online disabled>Adicionar</button></div>
+        <div id="sceneList" class="list panel-list"></div>
+        <div class="actions">
+          <button id="renameScene" data-online disabled>Renomear</button><button id="copyScene" data-online disabled>Duplicar</button>
+          <button id="removeScene" class="danger" data-online disabled>Excluir</button><button id="sceneUp" disabled>Subir</button><button id="sceneDown" disabled>Descer</button>
+        </div>
+      </section>
+      <section id="sources">
+        <div class="heading"><h2>Fontes</h2><button id="newSource" class="primary" data-online disabled>Adicionar</button></div>
+        <div id="sourceList" class="list panel-list"></div>
+      </section>
+      <section id="audio"><div class="heading"><h2>Mixer de áudio</h2></div><div id="mixer" class="list panel-list"></div></section>
+      <section id="settings">
+        <h2>Configurações</h2>
+        <form id="login">
+          <label>Senha do servidor WebSocket <input id="password" type="password" autocomplete="current-password" required></label>
+          <button id="connect" class="primary" type="submit">Conectar</button><button id="disconnect" type="button" disabled>Desconectar</button>
+        </form>
+      </section>
+    </div>
+  </main>
+  <dialog id="editor" aria-labelledby="dialogTitle"><form id="editorForm" method="dialog">
+    <h2 id="dialogTitle"></h2><div id="fields"></div>
+    <div class="actions"><button id="cancel" type="button">Cancelar</button><button class="primary" type="submit">Aplicar</button></div>
+  </form></dialog>
+  <p id="error" role="alert" hidden></p>
+</body>
+</html>

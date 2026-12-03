@@ -1,4 +1,5 @@
 #include "EditorWindow.hpp"
+#include "EditorColors.hpp"
 #include "EditorPreview.hpp"
 
 #include <OBSApp.hpp>
@@ -132,6 +133,7 @@ void EditorWindow::EnhanceVideo()
 	play->setText(Text("Play"));
 
 	QDialog dialog(this);
+	VideoEditor::ApplyEditorColors(dialog);
 	dialog.setWindowTitle(Text("Enhancer"));
 	QVBoxLayout layout(&dialog);
 	QTabWidget tabs(&dialog);
@@ -305,8 +307,15 @@ void EditorWindow::EnhanceVideo()
 	status.setWordWrap(true);
 	status.setTextFormat(Qt::PlainText);
 	QProgressBar progress(&dialog);
+	progress.setStyleSheet(QStringLiteral("QProgressBar { border: 1px solid #334537; border-radius: 4px;"
+					     " background: #080a08; color: #f2f5f2; text-align: center; }"
+					     " QProgressBar::chunk { background: #107c10; border-top: 2px solid #39ff14; }"));
 	QDialogButtonBox actions(&dialog);
 	auto *startButton = actions.addButton(Text("EnhancerStart"), QDialogButtonBox::ActionRole);
+	startButton->setStyleSheet(QStringLiteral("QPushButton { background: #107c10; color: #f2f5f2;"
+						  " border: 1px solid #21b821; border-radius: 5px; padding: 6px 12px; }"
+						  " QPushButton:hover { background: #168a16; }"
+						  " QPushButton:disabled { background: #181e19; color: #929b92; }"));
 	auto *cancel = actions.addButton(Text("SubtitleCancel"), QDialogButtonBox::ActionRole);
 	auto *close = actions.addButton(QDialogButtonBox::Close);
 	layout.addWidget(&status);

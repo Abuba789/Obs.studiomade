@@ -43,6 +43,7 @@ struct OBSStudioAPI : obs_frontend_callbacks {
 	void *obs_frontend_get_system_tray(void) override;
 
 	void obs_frontend_get_scenes(struct obs_frontend_source_list *sources) override;
+	bool obs_frontend_move_scene(obs_source_t *scene, int offset) override;
 
 	obs_source_t *obs_frontend_get_current_scene(void) override;
 

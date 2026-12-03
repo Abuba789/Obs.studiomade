@@ -1,5 +1,6 @@
 #include "EditorWindow.hpp"
 #include "EditorPreview.hpp"
+#include "EditorColors.hpp"
 
 #include <OBSApp.hpp>
 
@@ -41,6 +42,7 @@ EditorWindow::EditorWindow(QWidget *parent) : QMainWindow(parent)
 {
 	setWindowFlags(Qt::Widget);
 	setAcceptDrops(true);
+	VideoEditor::ApplyEditorColors(*this);
 
 	auto *toolbar = addToolBar(Text("Project"));
 	toolbar->setMovable(false);
@@ -77,6 +79,7 @@ EditorWindow::EditorWindow(QWidget *parent) : QMainWindow(parent)
 	auto *previewPanel = new QGroupBox(Text("Preview"), panes);
 	auto *previewLayout = new QVBoxLayout(previewPanel);
 	preview = new EditorPreview(previewPanel);
+	preview->setStyleSheet(QStringLiteral("border: 1px solid #334537; background: #080a08;"));
 	preview->setAccessibleName(Text("SubtitlePreview"));
 	play = new QPushButton(Text("Play"), previewPanel);
 	seek = new QSlider(Qt::Horizontal, previewPanel);
@@ -173,6 +176,7 @@ EditorWindow::EditorWindow(QWidget *parent) : QMainWindow(parent)
 	auto *timelinePanel = new QGroupBox(Text("Timeline"), workspace);
 	auto *timelineLayout = new QVBoxLayout(timelinePanel);
 	timeline = new QGraphicsScene(this);
+	timeline->setBackgroundBrush(palette().base());
 	auto *view = new QGraphicsView(timeline, timelinePanel);
 	view->setAlignment(Qt::AlignTop | Qt::AlignLeft);
 	timelineLayout->addWidget(view);
@@ -354,7 +358,8 @@ void EditorWindow::UpdateTimeline()
 		const auto name = asset.enhanced ? Text("EnhancerMarked").arg(filename) : filename;
 		const int y = asset.track == Track::Video ? 28 : 72;
 		auto *block = timeline->addRect(0, 0, std::max(2.0, clip.Duration() * scale), 32,
-						QPen(palette().mid(), 1), palette().highlight());
+						QPen(palette().mid(), 1),
+						asset.track == Track::Video ? VideoEditor::videoTrack : VideoEditor::audioTrack);
 		block->setPos(gutter + clip.startMs * scale, y);
 		block->setFlag(QGraphicsItem::ItemIsSelectable);
 		block->setFlag(QGraphicsItem::ItemClipsChildrenToShape);
@@ -368,7 +373,7 @@ void EditorWindow::UpdateTimeline()
 	if (showSubtitles->isChecked())
 		AddSubtitleBlocks(scale, gutter);
 	if (selectedClip >= 0) {
-		playhead = timeline->addLine(0, 0, 0, 0, QPen(palette().text(), 1));
+		playhead = timeline->addLine(0, 0, 0, 0, QPen(VideoEditor::playheadColor, 1));
 		playhead->setZValue(1);
 	}
 	UpdateSubtitlePreview(playheadSource);

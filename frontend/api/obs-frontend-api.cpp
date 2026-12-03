@@ -100,6 +100,13 @@ void obs_frontend_get_scenes(struct obs_frontend_source_list *sources)
 	}
 }
 
+bool obs_frontend_move_scene(obs_source_t *scene, int offset)
+{
+	if (callbacks_valid())
+		return c->obs_frontend_move_scene(scene, offset);
+	return false;
+}
+
 obs_source_t *obs_frontend_get_current_scene(void)
 {
 	return !!callbacks_valid() ? c->obs_frontend_get_current_scene() : nullptr;
