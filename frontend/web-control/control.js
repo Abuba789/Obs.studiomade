@@ -20,14 +20,14 @@ function report(error) {
   errorTimer = setTimeout(() => { el("error").hidden = true; }, 6000);
 }
 
-function request(requestType, requestData = {}) {
+function request(requestType, requestData = {}, timeoutMs = 5000) {
   if (!online) return Promise.reject(new Error("Conecte-se ao OBS."));
   const requestId = crypto.randomUUID();
   return new Promise((resolve, reject) => {
     const timeout = setTimeout(() => {
       pending.delete(requestId);
       reject(new Error("O OBS demorou para responder a " + requestType + "."));
-    }, 5000);
+    }, timeoutMs);
     pending.set(requestId, { resolve, reject, timeout });
     try {
       socket.send(JSON.stringify({ op: 6, d: { requestId, requestType, requestData } }));
@@ -372,7 +372,8 @@ async function uploadMedia(files) {
       reader.onerror = () => reject(new Error("Não foi possível ler " + file.name + "."));
       reader.readAsDataURL(file);
     });
-    const { localFile } = await request("UploadWebMedia", { fileName: file.name, fileData: dataUrl });
+    const uploadTimeout = Math.max(30_000, Math.ceil(file.size / (10 * 1024 * 1024)) * 30_000);
+    const { localFile } = await request("UploadWebMedia", { fileName: file.name, fileData: dataUrl }, uploadTimeout);
     savedFolder = localFile.replace(/[\\/][^\\/]+$/, "");
     const baseName = file.name.replace(/\.[^.]+$/, "").slice(0, 100) || (isImage ? "Imagem" : "Vídeo");
     let inputName = baseName;
