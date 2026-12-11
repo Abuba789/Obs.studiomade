@@ -353,14 +353,12 @@ async function uploadMedia(files) {
   const media = Array.from(files);
   if (!media.length) return;
   let savedFolder = "";
-  const maxBytes = 8 * 1024 * 1024;
   const inputKinds = (await request("GetInputKindList")).inputKinds;
   const existingInputs = new Set((await request("GetInputList")).inputs.map(input => input.inputName.toLocaleLowerCase()));
   const imageKind = inputKinds.filter(kind => kind === "image_source" || kind.startsWith("image_source_v")).sort().pop();
   const videoKind = inputKinds.filter(kind => kind === "ffmpeg_source" || kind.startsWith("ffmpeg_source_v")).sort().pop();
   for (let index = 0; index < media.length; index++) {
     const file = media[index];
-    if (file.size > maxBytes) throw new Error(file.name + " excede o limite de 8 MB por arquivo.");
     const isImage = file.type.startsWith("image/");
     const isVideo = file.type.startsWith("video/");
     if (!isImage && !isVideo) throw new Error(file.name + " não é uma imagem ou vídeo compatível.");
