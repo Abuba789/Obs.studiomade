@@ -310,7 +310,7 @@ function transformEditor(item, update) {
 
 const sources = [
   ["monitor_capture", "Captura de tela"], ["window_capture", "Captura de janela"],
-  ["dshow_input", "Câmera"], ["image_source", "Imagem"], ["ffmpeg_source", "Vídeo local"],
+  ["dshow_input", "Câmera"],
   ["wasapi_input_capture", "Entrada de áudio"], ["wasapi_output_capture", "Saída de áudio"],
   ["text_gdiplus", "Texto"]
 ];
@@ -325,28 +325,69 @@ async function addSource() {
   if (!options.length) throw new Error("Nenhum tipo de fonte compatível foi encontrado.");
   openEditor("Adicionar fonte", [{ name: "inputKind", label: "Tipo", options }], async ({ inputKind }) => {
     const fields = [{ name: "inputName", label: "Nome" }];
-    const isMedia = inputKind === "ffmpeg_source";
-    const isImage = inputKind === "image_source";
     const isText = inputKind.startsWith("text_gdiplus");
-    if (isMedia || isImage) fields.push({ name: "content", label: "Caminho completo no computador do OBS" });
     if (isText) fields.push({ name: "content", label: "Texto", required: false });
     let property;
-    if (!isImage && !isMedia && !isText) {
+    let propertyIsNumeric = false;
+    if (!isText) {
       const result = await request("GetWebSourceDevices", { inputKind });
-      if (!result.devices.length) throw new Error("O OBS não encontrou dispositivos ou janelas para este tipo.");
+      if (!result.devices?.length) throw new Error("O OBS não encontrou nenhuma janela ou dispositivo disponível.");
       property = result.property;
+      propertyIsNumeric = result.propertyIsNumeric;
       fields.push({ name: "content", label: "Captura", options: result.devices.map(({ value, label }) => [value, label]) });
     }
     if (!online) return;
     openEditor(options.find(([kind]) => kind === inputKind)[1], fields, async ({ inputName, content }) => {
-      const inputSettings = isMedia ? { is_local_file: true, local_file: content } :
-        isImage ? { file: content } : isText ? { text: content } :
-          { [property]: property === "monitor" ? Number(content) : content };
+      const inputSettings = isText ? { text: content } :
+        { [property]: propertyIsNumeric ? Number(content) : content };
       await request("CreateInput", { sceneUuid, inputName, inputKind, inputSettings, sceneItemEnabled: true });
       await refreshItems();
       await refreshMixer();
     });
   });
+}
+
+async function uploadMedia(files) {
+  const sceneUuid = state.scene;
+  if (!sceneUuid || !online) throw new Error("Conecte-se ao OBS e selecione uma cena antes de enviar mídia.");
+  const media = Array.from(files);
+  if (!media.length) return;
+  const maxBytes = 8 * 1024 * 1024;
+  const inputKinds = (await request("GetInputKindList")).inputKinds;
+  const existingInputs = new Set((await request("GetInputList")).inputs.map(input => input.inputName.toLocaleLowerCase()));
+  const imageKind = inputKinds.filter(kind => kind === "image_source" || kind.startsWith("image_source_v")).sort().pop();
+  const videoKind = inputKinds.filter(kind => kind === "ffmpeg_source" || kind.startsWith("ffmpeg_source_v")).sort().pop();
+  for (let index = 0; index < media.length; index++) {
+    const file = media[index];
+    if (file.size > maxBytes) throw new Error(file.name + " excede o limite de 8 MB por arquivo.");
+    const isImage = file.type.startsWith("image/");
+    const isVideo = file.type.startsWith("video/");
+    if (!isImage && !isVideo) throw new Error(file.name + " não é uma imagem ou vídeo compatível.");
+    const kind = isImage ? imageKind : videoKind;
+    if (!kind) throw new Error("O OBS não possui uma fonte compatível para " + (isImage ? "imagens" : "vídeos") + ".");
+    el("uploadStatus").hidden = false;
+    el("uploadStatus").textContent = "Enviando " + (index + 1) + " de " + media.length + ": " + file.name;
+    const dataUrl = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result).split(",", 2)[1]);
+      reader.onerror = () => reject(new Error("Não foi possível ler " + file.name + "."));
+      reader.readAsDataURL(file);
+    });
+    const { localFile } = await request("UploadWebMedia", { fileName: file.name, fileData: dataUrl });
+    const baseName = file.name.replace(/\.[^.]+$/, "").slice(0, 100) || (isImage ? "Imagem" : "Vídeo");
+    let inputName = baseName;
+    for (let suffix = 2; existingInputs.has(inputName.toLocaleLowerCase()); suffix++)
+      inputName = (baseName.slice(0, 94) + " (" + suffix + ")");
+    const inputSettings = isImage ? { file: localFile } : {
+      is_local_file: true, local_file: localFile, looping: false,
+      restart_on_activate: false, close_when_inactive: false, clear_on_media_end: false
+    };
+    await request("CreateInput", { sceneUuid, inputName, inputKind: kind, inputSettings, sceneItemEnabled: true });
+    existingInputs.add(inputName.toLocaleLowerCase());
+  }
+  await refreshItems();
+  await refreshMixer();
+  el("uploadStatus").textContent = media.length === 1 ? "Mídia adicionada à cena." : media.length + " arquivos adicionados à cena.";
 }
 
 const monitorTypes = [
@@ -601,6 +642,56 @@ el("removeScene").onclick = () => run(async () => {
   }
 });
 el("newSource").onclick = () => run(addSource);
+el("uploadMedia").onclick = () => el("mediaFiles").click();
+function selectMediaFiles(files) {
+  if (!files?.length) return;
+  const mediaFiles = Array.from(files, file => {
+    if (/\.[a-z0-9]{2,5}$/i.test(file.name)) return file;
+    const extension = { "image/jpeg": "jpg", "image/png": "png", "image/gif": "gif", "image/webp": "webp",
+      "video/mp4": "mp4", "video/quicktime": "mov", "video/webm": "webm" }[file.type];
+    return extension ? new File([file], "arquivo-colado." + extension, { type: file.type }) : file;
+  });
+  run(async () => {
+    el("uploadStatus").hidden = false;
+    el("uploadStatus").textContent = "Preparando arquivos…";
+    try {
+      await uploadMedia(mediaFiles);
+    } catch (error) {
+      el("uploadStatus").textContent = "O envio falhou. Confira a mensagem de erro.";
+      throw error;
+    }
+  });
+}
+el("mediaFiles").addEventListener("change", event => {
+  selectMediaFiles(event.currentTarget.files);
+  event.currentTarget.value = "";
+});
+const mediaDropzone = el("mediaDropzone");
+mediaDropzone.addEventListener("click", () => el("mediaFiles").click());
+mediaDropzone.addEventListener("keydown", event => {
+  if (event.key === "Enter" || event.key === " ") {
+    event.preventDefault();
+    el("mediaFiles").click();
+  }
+});
+mediaDropzone.addEventListener("dragover", event => {
+  event.preventDefault();
+  mediaDropzone.dataset.dragover = "true";
+});
+mediaDropzone.addEventListener("dragleave", () => { delete mediaDropzone.dataset.dragover; });
+mediaDropzone.addEventListener("drop", event => {
+  event.preventDefault();
+  delete mediaDropzone.dataset.dragover;
+  selectMediaFiles(event.dataTransfer.files);
+});
+document.addEventListener("paste", event => {
+  const files = Array.from(event.clipboardData?.files || []);
+  if (!files.length) files.push(...Array.from(event.clipboardData?.items || [])
+    .filter(item => item.kind === "file").map(item => item.getAsFile()).filter(Boolean));
+  if (!files.length) return;
+  event.preventDefault();
+  selectMediaFiles(files);
+});
 for (const [id, offset] of [["sceneUp", -1], ["sceneDown", 1]]) {
   el(id).onclick = () => run(async () => {
     await request("MoveWebScene", { sceneUuid: state.scene, offset });

@@ -76,7 +76,9 @@
         </div>
       </section>
       <section id="sources">
-        <div class="heading"><h2>Fontes</h2><button id="newSource" class="primary" data-online disabled>Adicionar</button></div>
+        <div class="heading"><h2>Fontes</h2><div class="actions"><button id="uploadMedia" data-online disabled>Enviar imagem/vídeo</button><button id="newSource" class="primary" data-online disabled>Adicionar</button><input id="mediaFiles" type="file" accept="image/*,video/*" multiple hidden></div></div>
+        <div id="mediaDropzone" class="media-dropzone" role="button" tabindex="0" aria-label="Arraste ou cole imagens e vídeos para enviar ao OBS">Arraste imagens e vídeos para cá ou cole arquivos copiados</div>
+        <p id="uploadStatus" class="upload-status" role="status" hidden></p>
         <div id="sourceList" class="list panel-list"></div>
       </section>
       <section id="audio"><div class="heading"><h2>Mixer de áudio</h2></div><div id="mixer" class="list panel-list"></div></section>

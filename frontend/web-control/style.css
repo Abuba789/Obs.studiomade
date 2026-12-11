@@ -104,6 +104,9 @@ meter::-moz-meter-bar { background: linear-gradient(90deg, var(--green), var(--g
 .peak { display: block; color: var(--muted); font-size: .8rem; font-variant-numeric: tabular-nums; }
 #settings { grid-column: 1 / -1; }
 #login { margin-top: .75rem; }
+.upload-status { margin: -.25rem 0 .65rem; font-size: .875rem; }
+.media-dropzone { margin: 0 0 .65rem; padding: .75rem; border: 1px dashed #344c50; border-radius: .45rem; color: var(--muted); text-align: center; cursor: pointer; }
+.media-dropzone:hover, .media-dropzone[data-dragover="true"] { border-color: var(--neon); color: var(--text); background: var(--selected); }
 label { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
 dialog { width: min(36rem, 95%); background: var(--surface); border: 1px solid #187e86; border-radius: .75rem; color: inherit; }
 dialog::backdrop { background: #050805c9; }
