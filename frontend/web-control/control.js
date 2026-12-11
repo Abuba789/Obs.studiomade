@@ -11,6 +11,7 @@ let streamSample;
 let previewLastAt = -Infinity;
 let selectedSource;
 const metrics = ["recordMetric", "streamMetric", "fpsMetric", "bitrateMetric", "cpuMetric", "memoryMetric", "outputMetric"];
+const hostedOnPages = location.hostname.endsWith(".github.io");
 
 function report(error) {
   clearTimeout(errorTimer);
@@ -96,6 +97,10 @@ function stopConnection() {
 }
 
 function connect() {
+  if (hostedOnPages) {
+    setStatus("Interface no GitHub Pages · OBS desconectado");
+    return;
+  }
   stopConnection();
   const ws = new WebSocket("ws://" + location.host + "/web/control", "obswebsocket.json");
   socket = ws;
@@ -559,6 +564,7 @@ async function pollPreview(ws) {
 
 el("login").addEventListener("submit", event => {
   event.preventDefault();
+  if (hostedOnPages) return;
   password = el("password").value;
   el("password").value = "";
   run(connect);
@@ -616,3 +622,11 @@ function markNavigation() {
 }
 window.addEventListener("hashchange", markNavigation);
 markNavigation();
+if (hostedOnPages) {
+  el("status").textContent = "GitHub Pages hospeda apenas a interface. OBS desconectado.";
+  el("previewStatus").textContent = "Para controlar o OBS, abra o painel servido pelo OBS Desktop (http://localhost:4455/).";
+  el("password").disabled = true;
+  el("connect").disabled = true;
+  el("connect").textContent = "Disponível pelo OBS Desktop";
+  el("disconnect").disabled = true;
+}
