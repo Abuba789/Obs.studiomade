@@ -549,7 +549,9 @@ function drawOutputs() {
     el("recordMetric").textContent = record.outputPaused ? "Pausada" : record.outputActive ? "Gravando" : "Inativa";
   if (online && typeof stream.outputActive === "boolean")
     el("streamMetric").textContent = stream.outputReconnecting ? "Reconectando" : stream.outputActive ? "Ao vivo" : "Inativa";
-  el("pause").disabled = !online || !record.outputActive;
+  el("pause").disabled = !online || !record.outputActive || record.outputCanPause === false;
+  el("pause").title = record.outputCanPause === false ?
+    "A saída atual não permite pausa. Configure um codificador de gravação separado no OBS." : "";
   el("pause").textContent = record.outputPaused ? "Retomar" : "Pausar";
   el("recordInfo").textContent = record.outputActive ?
     (record.outputPaused ? "Pausada · " : "Gravando · ") + record.outputTimecode : "Gravação inativa";
@@ -702,7 +704,20 @@ el("aspect").onchange = () => { el("viewport").dataset.aspect = el("aspect").val
 el("aspect").onchange();
 el("expand").onclick = () => run(() => el("viewport").requestFullscreen());
 el("record").onclick = () => run(() => request(state.record.outputActive ? "StopRecord" : "StartRecord"));
-el("pause").onclick = () => run(() => request(state.record.outputPaused ? "ResumeRecord" : "PauseRecord"));
+el("pause").onclick = () => run(async () => {
+  if (!state.record.outputActive || state.record.outputCanPause === false) return;
+  const expectedPaused = !state.record.outputPaused;
+  el("pause").disabled = true;
+  await request("ToggleRecordPause");
+  for (let attempt = 0; attempt < 5; attempt++) {
+    await new Promise(resolve => setTimeout(resolve, 200));
+    state.record = await request("GetRecordStatus");
+    drawOutputs();
+    if (state.record.outputPaused === expectedPaused || !state.record.outputActive) break;
+  }
+  if (state.record.outputActive && state.record.outputPaused !== expectedPaused)
+    throw new Error("O OBS não confirmou a pausa. Verifique o codificador de gravação nas configurações de Saída.");
+});
 el("stream").onclick = () => run(() => request(state.stream.outputActive ? "StopStream" : "StartStream"));
 
 function markNavigation() {
