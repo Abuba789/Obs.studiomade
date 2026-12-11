@@ -82,6 +82,13 @@
       <section id="audio"><div class="heading"><h2>Mixer de áudio</h2></div><div id="mixer" class="list panel-list"></div></section>
       <section id="settings">
         <h2>Configurações</h2>
+        <div id="pagesConnection" hidden>
+          <p>O GitHub Pages publica apenas a interface. Para conectar, abra o painel servido pelo OBS neste computador.</p>
+          <label>Porta WebSocket do OBS
+            <input id="obsPort" type="number" min="1" max="65535" value="4455" inputmode="numeric">
+          </label>
+          <a id="openLocalPanel" class="button primary" href="http://localhost:4455/" target="_blank" rel="noopener">Abrir painel local do OBS</a>
+        </div>
         <form id="login">
           <label>Senha do servidor WebSocket <input id="password" type="password" autocomplete="current-password" required></label>
           <button id="connect" class="primary" type="submit">Conectar</button><button id="disconnect" type="button" disabled>Desconectar</button>

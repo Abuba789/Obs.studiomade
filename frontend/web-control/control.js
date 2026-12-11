@@ -623,10 +623,23 @@ function markNavigation() {
 window.addEventListener("hashchange", markNavigation);
 markNavigation();
 if (hostedOnPages) {
-  el("status").textContent = "GitHub Pages hospeda apenas a interface. OBS desconectado.";
-  el("previewStatus").textContent = "Para controlar o OBS, abra o painel servido pelo OBS Desktop (http://localhost:4455/).";
-  el("password").disabled = true;
-  el("connect").disabled = true;
-  el("connect").textContent = "Disponível pelo OBS Desktop";
-  el("disconnect").disabled = true;
+  const updateLocalPanelLink = () => {
+    const port = Number(el("obsPort").value);
+    if (Number.isInteger(port) && port >= 1 && port <= 65535) {
+      el("openLocalPanel").href = "http://localhost:" + port + "/";
+      el("openLocalPanel").removeAttribute("aria-disabled");
+    } else {
+      el("openLocalPanel").href = "#settings";
+      el("openLocalPanel").setAttribute("aria-disabled", "true");
+    }
+  };
+  el("status").textContent = "Interface no GitHub Pages · OBS desconectado";
+  el("previewStatus").textContent = "Abra o painel servido pelo OBS Desktop para conectar e visualizar a saída.";
+  el("login").hidden = true;
+  el("pagesConnection").hidden = false;
+  el("obsPort").addEventListener("input", updateLocalPanelLink);
+  el("openLocalPanel").addEventListener("click", event => {
+    if (el("openLocalPanel").getAttribute("aria-disabled") === "true") event.preventDefault();
+  });
+  updateLocalPanelLink();
 }
