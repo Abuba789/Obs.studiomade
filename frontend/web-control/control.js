@@ -97,12 +97,14 @@ function stopConnection() {
 }
 
 function connect() {
-  if (hostedOnPages) {
-    setStatus("Interface no GitHub Pages · OBS desconectado");
+  stopConnection();
+  const host = hostedOnPages ? el("obsHost").value.trim() : location.hostname;
+  const port = hostedOnPages ? Number(el("obsPort").value) : Number(location.port || 80);
+  if (!host || !Number.isInteger(port) || port < 1 || port > 65535) {
+    setStatus("Informe um endereço e uma porta válidos para o OBS.");
     return;
   }
-  stopConnection();
-  const ws = new WebSocket("ws://" + location.host + "/web/control", "obswebsocket.json");
+  const ws = new WebSocket("ws://" + host + ":" + port + "/web/control", "obswebsocket.json");
   socket = ws;
   setStatus("Conectando…");
   ws.addEventListener("close", event => {
@@ -114,7 +116,7 @@ function connect() {
       el("password").focus();
       return;
     }
-    setStatus("OBS indisponível. Reconectando…");
+    setStatus(hostedOnPages ? "OBS indisponível em " + host + ":" + port + ". Verifique o servidor e a porta." : "OBS indisponível. Reconectando…");
     reconnectTimer = setTimeout(connect, retry);
     retry = Math.min(retry * 2, 10000);
   });
@@ -564,7 +566,6 @@ async function pollPreview(ws) {
 
 el("login").addEventListener("submit", event => {
   event.preventDefault();
-  if (hostedOnPages) return;
   password = el("password").value;
   el("password").value = "";
   run(connect);
@@ -623,23 +624,7 @@ function markNavigation() {
 window.addEventListener("hashchange", markNavigation);
 markNavigation();
 if (hostedOnPages) {
-  const updateLocalPanelLink = () => {
-    const port = Number(el("obsPort").value);
-    if (Number.isInteger(port) && port >= 1 && port <= 65535) {
-      el("openLocalPanel").href = "http://localhost:" + port + "/";
-      el("openLocalPanel").removeAttribute("aria-disabled");
-    } else {
-      el("openLocalPanel").href = "#settings";
-      el("openLocalPanel").setAttribute("aria-disabled", "true");
-    }
-  };
   el("status").textContent = "Interface no GitHub Pages · OBS desconectado";
-  el("previewStatus").textContent = "Abra o painel servido pelo OBS Desktop para conectar e visualizar a saída.";
-  el("login").hidden = true;
-  el("pagesConnection").hidden = false;
-  el("obsPort").addEventListener("input", updateLocalPanelLink);
-  el("openLocalPanel").addEventListener("click", event => {
-    if (el("openLocalPanel").getAttribute("aria-disabled") === "true") event.preventDefault();
-  });
-  updateLocalPanelLink();
+  el("connectionTarget").hidden = false;
+  el("previewStatus").textContent = "Aguardando conexão local com o OBS. O GitHub Pages hospeda somente esta interface.";
 }
