@@ -352,6 +352,7 @@ async function uploadMedia(files) {
   if (!sceneUuid || !online) throw new Error("Conecte-se ao OBS e selecione uma cena antes de enviar mídia.");
   const media = Array.from(files);
   if (!media.length) return;
+  let savedFolder = "";
   const maxBytes = 8 * 1024 * 1024;
   const inputKinds = (await request("GetInputKindList")).inputKinds;
   const existingInputs = new Set((await request("GetInputList")).inputs.map(input => input.inputName.toLocaleLowerCase()));
@@ -374,6 +375,7 @@ async function uploadMedia(files) {
       reader.readAsDataURL(file);
     });
     const { localFile } = await request("UploadWebMedia", { fileName: file.name, fileData: dataUrl });
+    savedFolder = localFile.replace(/[\\/][^\\/]+$/, "");
     const baseName = file.name.replace(/\.[^.]+$/, "").slice(0, 100) || (isImage ? "Imagem" : "Vídeo");
     let inputName = baseName;
     for (let suffix = 2; existingInputs.has(inputName.toLocaleLowerCase()); suffix++)
@@ -387,7 +389,8 @@ async function uploadMedia(files) {
   }
   await refreshItems();
   await refreshMixer();
-  el("uploadStatus").textContent = media.length === 1 ? "Mídia adicionada à cena." : media.length + " arquivos adicionados à cena.";
+  el("uploadStatus").textContent = (media.length === 1 ? "Mídia adicionada à cena e salva em: " :
+    media.length + " arquivos adicionados à cena e salvos em: ") + savedFolder;
 }
 
 const monitorTypes = [
@@ -554,7 +557,9 @@ function drawOutputs() {
     "A saída atual não permite pausa. Configure um codificador de gravação separado no OBS." : "";
   el("pause").textContent = record.outputPaused ? "Retomar" : "Pausar";
   el("recordInfo").textContent = record.outputActive ?
-    (record.outputPaused ? "Pausada · " : "Gravando · ") + record.outputTimecode : "Gravação inativa";
+    (record.outputPaused ? "Pausada · " : "Gravando · ") + record.outputTimecode +
+      (record.outputPath ? " · " + record.outputPath : "") :
+    (record.outputPath ? "Último vídeo salvo em: " + record.outputPath : "Gravação inativa");
   el("streamInfo").textContent = stream.outputActive ?
     (stream.outputReconnecting ? "Reconectando · " : "Ao vivo · ") + stream.outputTimecode + " · " + (streamSample?.bitrate ?? "—") +
     " kb/s · " + stream.outputSkippedFrames + " quadros perdidos" : "Transmissão inativa";
@@ -590,7 +595,12 @@ async function pollStats(ws) {
 async function pollPreview(ws) {
   try {
     if (!document.hidden) {
-      const { imageData } = await request("GetWebProgramFrame", { width: Number(el("quality").value) });
+      const { imageData } = await request("GetSourceScreenshot", {
+        sourceUuid: state.scene,
+        imageFormat: "jpg",
+        imageWidth: Number(el("quality").value),
+        imageCompressionQuality: 65
+      });
       if (ws !== socket) return;
       previewLastAt = performance.now();
       el("frame").src = imageData;
