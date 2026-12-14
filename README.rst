@@ -76,4 +76,4 @@ Contributing
 SAST Tools
 ----------
 
-`PVS-Studio <https://pvs-studio.com/pvs-studio/?utm_source=website&utm_medium=github&utm_campaign=open_source>`_ - static analyzer for C, C++, C#, and Java code.
+`PVS-Studio <https://pvs-studio.com/pvs-studio/?utm_source=website&utm_medium=github&utm_campaign=open_source>`_ - static analyzer for C, C++, C#, and Java code.                                                                                                                                                                                            o OBS modificado é uma tentativa para adicionar ferramentas modernas de edição ao app de gravação de tela, como por exemplo transições, aumento de qualidade de forma artificial e legendas automaticas, o objetivo seria um site web de edição simples e prático de multi função aumentando a eficiência durante uma prática de gravação ou edição, inspirado na praticidade e utilidade do aplicativo de gravação Medal, com a diferença que o OBS modificado busca entregar todas suas ferramentas de forma gratuita para qualquer usuário, apenas hospedar o site sem visar qualquer ganho. 
