@@ -203,7 +203,7 @@ void EditorWindow::UpdateSubtitleActions()
 
 void EditorWindow::AddSubtitleBlocks(double scale, int gutter)
 {
-	constexpr int row = 116;
+	constexpr int row = 258;
 	auto *heading = timeline->addSimpleText(Text("Subtitles"));
 	heading->setBrush(palette().text());
 	heading->setPos(4, row + 6);
@@ -275,7 +275,7 @@ void EditorWindow::UpdateSubtitlePreview(int sourceMs)
 		if (playhead) {
 			const auto scale = 840.0 / std::max(project.Duration(), 10000);
 			const auto x = 100 + (clip.startMs + (std::clamp(sourceMs, clip.inMs, clip.outMs) - clip.inMs)) * scale;
-			playhead->setLine(x, 20, x, showSubtitles->isChecked() ? 150 : 105);
+			playhead->setLine(x, 20, x, showSubtitles->isChecked() ? 290 : 250);
 		}
 	}
 	preview->SetSubtitles(captions);

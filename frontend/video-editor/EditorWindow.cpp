@@ -15,6 +15,7 @@
 #include <QFileInfo>
 #include <QFormLayout>
 #include <QGraphicsItem>
+#include <QGraphicsSceneMouseEvent>
 #include <QGraphicsScene>
 #include <QGraphicsView>
 #include <QGroupBox>
@@ -34,9 +35,30 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <functional>
 
 using namespace Qt::StringLiterals;
 using VideoEditor::Track;
+
+namespace {
+class TimelineClipItem final : public QGraphicsRectItem {
+public:
+	std::function<void(QPointF)> dropped;
+	explicit TimelineClipItem(std::function<void(QPointF)> callback) : dropped(std::move(callback))
+	{
+		setFlag(QGraphicsItem::ItemIsSelectable);
+		setFlag(QGraphicsItem::ItemIsMovable);
+		setFlag(QGraphicsItem::ItemClipsChildrenToShape);
+	}
+protected:
+	void mouseReleaseEvent(QGraphicsSceneMouseEvent *event) override
+	{
+		QGraphicsRectItem::mouseReleaseEvent(event);
+		if (dropped)
+			dropped(pos());
+	}
+};
+}
 
 EditorWindow::EditorWindow(QWidget *parent) : QMainWindow(parent)
 {
@@ -335,7 +357,7 @@ void EditorWindow::UpdateTimeline()
 	constexpr int width = 840;
 	const int duration = std::max(project.Duration(), 10000);
 	const double scale = static_cast<double>(width) / duration;
-	const int height = showSubtitles->isChecked() ? 157 : 116;
+	const int height = showSubtitles->isChecked() ? 300 : 258;
 	timeline->setSceneRect(0, 0, gutter + width + 35, height);
 	for (int tick = 0; tick <= 5; ++tick) {
 		const int x = gutter + width * tick / 5;
@@ -344,9 +366,10 @@ void EditorWindow::UpdateTimeline()
 		label->setPos(x, 0);
 		timeline->addLine(x, 20, x, height - 8, QPen(palette().mid(), 1));
 	}
-	for (Track track : {Track::Video, Track::Audio}) {
-		const int y = track == Track::Video ? 28 : 72;
-		auto *label = timeline->addSimpleText(Text(track == Track::Video ? "Video" : "Audio"));
+	for (int lane = 0; lane < 6; ++lane) {
+		const int y = 24 + lane * 39;
+		const bool video = lane < 3;
+		auto *label = timeline->addSimpleText(QStringLiteral("%1%2").arg(video ? QLatin1String("V") : QLatin1String("A")).arg(video ? lane + 1 : lane - 2));
 		label->setBrush(palette().text());
 		label->setPos(4, y + 6);
 		timeline->addRect(gutter, y, width, 32, Qt::NoPen, palette().alternateBase());
@@ -356,10 +379,24 @@ void EditorWindow::UpdateTimeline()
 		const auto &asset = project.Assets()[clip.asset];
 		const auto filename = QFileInfo(asset.path).fileName();
 		const auto name = asset.enhanced ? Text("EnhancerMarked").arg(filename) : filename;
-		const int y = asset.track == Track::Video ? 28 : 72;
-		auto *block = timeline->addRect(0, 0, std::max(2.0, clip.Duration() * scale), 32,
-						QPen(palette().mid(), 1),
-						asset.track == Track::Video ? VideoEditor::videoTrack : VideoEditor::audioTrack);
+		const int lane = (asset.track == Track::Video ? 0 : 3) + clip.lane;
+		const int y = 24 + lane * 39;
+		auto *block = new TimelineClipItem([this, i, scale, lane, gutter](QPointF position) {
+			const int targetLane = std::clamp(qRound((position.y() - 24) / 39.0), 0, 5);
+			const int start = std::max(0, qRound((position.x() - gutter) / scale));
+			if ((targetLane < 3) != (lane < 3) ||
+			    !project.Move(static_cast<int>(i), start, targetLane % 3)) {
+				UpdateTimeline();
+				return;
+			}
+			modified = true;
+			SelectClip(static_cast<int>(i));
+			UpdateTimeline();
+		});
+		timeline->addItem(block);
+		block->setRect(0, 0, std::max(2.0, clip.Duration() * scale), 32);
+		block->setPen(QPen(palette().mid(), 1));
+		block->setBrush(asset.track == Track::Video ? VideoEditor::videoTrack : VideoEditor::audioTrack);
 		block->setPos(gutter + clip.startMs * scale, y);
 		block->setFlag(QGraphicsItem::ItemIsSelectable);
 		block->setFlag(QGraphicsItem::ItemClipsChildrenToShape);

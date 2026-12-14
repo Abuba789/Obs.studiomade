@@ -138,6 +138,8 @@ bool Project::CanPlace(const Clip &clip, int except) const
 {
 	if (clip.asset < 0 || clip.asset >= assets.size())
 		return false;
+	if (clip.lane < 0 || clip.lane > 2)
+		return false;
 	const auto &media = assets[clip.asset];
 	if (clip.inMs < 0 || clip.outMs <= clip.inMs || clip.outMs > media.durationMs || clip.startMs < 0 ||
 	    clip.startMs > std::numeric_limits<int>::max() - clip.Duration())
@@ -145,7 +147,7 @@ bool Project::CanPlace(const Clip &clip, int except) const
 	for (qsizetype i = 0; i < clips.size(); ++i) {
 		const auto &other = clips[i];
 		const auto &otherMedia = assets[other.asset];
-		if (i != except && media.track == otherMedia.track && clip.startMs < other.End() &&
+		if (i != except && media.track == otherMedia.track && clip.lane == other.lane && clip.startMs < other.End() &&
 		    other.startMs < clip.End())
 			return false;
 	}
@@ -159,10 +161,10 @@ bool Project::Append(int asset)
 	int start = 0;
 	for (const auto &clip : clips) {
 		const auto &media = assets[clip.asset];
-		if (media.track == assets[asset].track)
+		if (media.track == assets[asset].track && clip.lane == 0)
 			start = std::max(start, clip.End());
 	}
-	const Clip clip{asset, start, 0, assets[asset].durationMs, {}};
+	const Clip clip{asset, start, 0, assets[asset].durationMs, 0, {}};
 	if (!CanPlace(clip, -1))
 		return false;
 	clips.append(clip);
@@ -171,8 +173,18 @@ bool Project::Append(int asset)
 
 bool Project::Move(int clip, int startMs)
 {
+	if (clip < 0 || clip >= clips.size())
+		return false;
+	return Move(clip, startMs, clips[clip].lane);
+}
+
+bool Project::Move(int clip, int startMs, int lane)
+{
+	if (clip < 0 || clip >= clips.size())
+		return false;
 	auto updated = clips[clip];
 	updated.startMs = startMs;
+	updated.lane = lane;
 	if (!CanPlace(updated, clip))
 		return false;
 	clips[clip] = updated;
@@ -235,9 +247,10 @@ QJsonObject Project::Serialize(const QString &directory) const
 					    {"startMs"_L1, clip.startMs},
 					    {"inMs"_L1, clip.inMs},
 					    {"outMs"_L1, clip.outMs},
+					    {"lane"_L1, clip.lane},
 					    {"subtitles"_L1, subtitles}});
 	}
-	return {{"version"_L1, 4}, {"media"_L1, media}, {"clips"_L1, timeline}};
+	return {{"version"_L1, 5}, {"media"_L1, media}, {"clips"_L1, timeline}};
 }
 
 bool Project::Save(const QString &path) const
@@ -254,7 +267,7 @@ bool Project::Open(const QString &path)
 		return false;
 	const QJsonObject json = QJsonDocument::fromJson(file.readAll()).object();
 	const int version = json["version"_L1].toInt();
-	if (version < 1 || version > 4 || !json["media"_L1].isArray() || !json["clips"_L1].isArray())
+	if (version < 1 || version > 5 || !json["media"_L1].isArray() || !json["clips"_L1].isArray())
 		return false;
 
 	Project loaded;
@@ -276,7 +289,8 @@ bool Project::Open(const QString &path)
 		if (asset < 0 || asset >= loaded.assets.size())
 			return false;
 		Clip clip{asset, start, version == 1 ? 0 : item["inMs"_L1].toInt(-1),
-			  version == 1 ? loaded.assets[asset].durationMs : item["outMs"_L1].toInt(-1), {}};
+			  version == 1 ? loaded.assets[asset].durationMs : item["outMs"_L1].toInt(-1),
+			  version >= 5 ? item["lane"_L1].toInt(0) : 0, {}};
 		for (const auto &subtitle : item["subtitles"_L1].toArray()) {
 			const auto cue = subtitle.toObject();
 			Subtitle value{cue["inMs"_L1].toInt(-1), cue["outMs"_L1].toInt(-1), cue["text"_L1].toString(),

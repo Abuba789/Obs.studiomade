@@ -38,6 +38,7 @@ struct Clip {
 	int startMs;
 	int inMs;
 	int outMs;
+	int lane = 0; // V1–V3 or A1–A3, depending on the asset type.
 	QVector<Subtitle> subtitles;
 
 	int Duration() const { return outMs - inMs; }
@@ -53,6 +54,7 @@ public:
 	bool AddEnhancedVersion(const QString &path, int clip, int sourceStart, bool replace);
 	bool Append(int asset);
 	bool Move(int clip, int startMs);
+	bool Move(int clip, int startMs, int lane);
 	bool Trim(int clip, int inMs, int outMs);
 	bool Split(int clip, int sourceMs);
 	bool SetSubtitles(int clip, QVector<Subtitle> subtitles);
